@@ -90,10 +90,6 @@ From a root shell (either route) continue to extraction below — it's identical
 > Reports on the 589 downgrade route are mixed; several people never got built-in telnet to open.
 > The in-place `update.ha` injection above is the more reliable path where your firmware still has it.
 
-### Last resort: UART / serial
-If both software routes are closed, use the serial console (CFE bootloader) to flash/root over
-TFTP. Out of scope here — see the MakiseKurisu wiki.
-
 ---
 
 ## 2. Extract `mfg.dat` + root certs
