@@ -1,8 +1,9 @@
-# AT&T Fiber Gateway Bypass — NVG589 (no-downgrade method, with fallback) → UniFi UDM Pro
+# AT&T NVG589 — in-place root & EAP-TLS certificate extraction (no firmware downgrade)
 
-A start-to-finish method for replacing an AT&T **Motorola/Arris NVG589** residential gateway
-with your own router (here a **UniFi UDM Pro**), by extracting the gateway's 802.1X EAP-TLS
-credentials and running `wpa_supplicant` on the router.
+A method to root an AT&T **Motorola/Arris NVG589** residential gateway and extract + decrypt its
+**802.1X EAP-TLS credentials** — the device certificate, private key, and CA chain stored in the
+`mfg` partition, which the gateway uses to authenticate to AT&T's network. What you do with the
+extracted credentials afterward is out of scope for this repo.
 
 **What makes this writeup different:** every existing NVG589 guide tells you to *downgrade the
 firmware to 9.1.0h4d38* to re-enable the built-in telnet, then root from there. On modern
@@ -30,10 +31,8 @@ in `update.ha`, which is the same vector normally used only to *flash* an image.
 - An AT&T NVG589 you control, reachable at its LAN IP (default `192.168.1.254`), on firmware in
   the 9.2.2 line (verified on `9.2.2h0d79`). You need its **device access code** (on the label).
 - A Linux box for the extraction/decoding work (OpenSSL + Python 3).
-- Your replacement router. This guide's deployment section is for a **UDM Pro** (WAN RJ-45 = `eth8`).
 
-Placeholders used below: `<GW>` = gateway IP, `<AC>` = access code, `<DEV_MAC>` = the device
-cert's MAC (becomes your 802.1X identity), `<UDM>` = router LAN IP.
+Placeholders used below: `<GW>` = gateway IP, `<AC>` = access code.
 
 ---
 
@@ -154,7 +153,7 @@ diff <(openssl x509 -in eapol/client.der -inform DER -noout -modulus) \
      <(openssl rsa  -in eapol/privatekey.der -inform DER -noout -modulus) && echo "KEY MATCHES CERT"
 ```
 
-Convert to PEM for the router:
+Convert to PEM if you prefer it over DER:
 ```bash
 openssl x509 -inform DER -in eapol/client.der     -out client.pem
 openssl rsa  -inform DER -in eapol/privatekey.der -out private.pem
@@ -166,112 +165,16 @@ supports the NVG589.)
 
 ---
 
-## 4. Deploy on the UDM Pro
-
-UDM Pro WAN RJ-45 = **`eth8`** (SFP+ WAN = eth9). UniFi OS is Debian-based.
-
-### 4a. Install wpa_supplicant (do this while the UDM still has internet via the old path)
-```bash
-mkdir -p /etc/wpa_supplicant/packages /etc/wpa_supplicant/certs
-cd /etc/wpa_supplicant/packages && apt-get update && apt-get download wpasupplicant libpcsclite1 && dpkg -i ./*.deb
-```
-
-### 4b. Certs + config
-`scp` `ca.pem client.pem private.pem` to `/etc/wpa_supplicant/certs/` and this
-`/etc/wpa_supplicant/wpa_supplicant.conf` (SECLEVEL=0 is required — AT&T certs are SHA1-signed,
-rejected by OpenSSL 3's default level):
-```ini
-ctrl_interface=DIR=/var/run/wpa_supplicant
-eapol_version=1
-ap_scan=0
-fast_reauth=1
-openssl_ciphers=DEFAULT@SECLEVEL=0
-network={
-        ca_cert="/etc/wpa_supplicant/certs/ca.pem"
-        client_cert="/etc/wpa_supplicant/certs/client.pem"
-        private_key="/etc/wpa_supplicant/certs/private.pem"
-        identity="<DEV_MAC>"
-        eap=TLS
-        eapol_flags=0
-        key_mgmt=IEEE8021X
-        phase1="allow_canned_success=1"
-}
-```
-
-### 4c. UniFi dashboard (Settings → Internet → WAN1)
-- **MAC Address Clone** → `<DEV_MAC>` (the cert CN MAC). If auth works but no DHCP lease, try the
-  gateway's **base MAC** (often cert MAC minus 1) instead.
-- **VLAN ID = 0**. On newer UniFi OS this forces a **QoS tag** — set **Advanced = Manual, QoS tag = 1**.
-  (VLAN 0 = an 802.1p priority-tagged frame, which the AT&T ONT link expects.)
-
-### 4d. Move the ONT cable to the UDM WAN (eth8) and test
-```bash
-wpa_supplicant -i eth8 -D wired -c /etc/wpa_supplicant/wpa_supplicant.conf
-# success: eth8: CTRL-EVENT-EAP-SUCCESS EAP authentication completed successfully
-```
-
-### 4e. Make it a boot service
-```bash
-cd /etc/wpa_supplicant && mv wpa_supplicant.conf wpa_supplicant-wired-eth8.conf
-systemctl enable --now wpa_supplicant-wired@eth8
-```
-
-Retry tolerance (handles the harmless EAP-FAILURE→retry on boot/handover):
-```bash
-mkdir -p /etc/systemd/system/wpa_supplicant-wired@.service.d
-cat > /etc/systemd/system/wpa_supplicant-wired@.service.d/restart-on-failure.conf <<'EOF'
-[Unit]
-StartLimitIntervalSec=180
-StartLimitBurst=10
-[Service]
-Restart=on-failure
-RestartSec=10
-EOF
-systemctl daemon-reload && systemctl restart wpa_supplicant-wired@eth8
-```
-
-### 4f. Survive firmware updates (UniFi wipes installed packages)
-```bash
-cat > /etc/systemd/system/reinstall-wpa.service <<'EOF'
-[Unit]
-Description=Reinstall and start/enable wpa_supplicant
-AssertPathExistsGlob=/etc/wpa_supplicant/packages/wpasupplicant*arm64.deb
-AssertPathExistsGlob=/etc/wpa_supplicant/packages/libpcsclite1*arm64.deb
-ConditionPathExists=!/usr/sbin/wpa_supplicant
-After=network-online.target
-Requires=network-online.target
-StartLimitIntervalSec=300
-StartLimitBurst=10
-[Service]
-Type=oneshot
-ExecStartPre=/usr/bin/dpkg -Ri /etc/wpa_supplicant/packages
-ExecStart=/usr/bin/systemctl start wpa_supplicant-wired@eth8
-ExecStartPost=/usr/bin/systemctl enable wpa_supplicant-wired@eth8
-Restart=on-failure
-RestartSec=20
-[Install]
-WantedBy=multi-user.target
-EOF
-systemctl daemon-reload && systemctl enable reinstall-wpa.service
-```
-
-Reboot the UDM to confirm WAN comes back unattended.
-
----
-
 ## Gotchas
 - **"Firmware image is invalid" on downgrade** = signature check (`fwinsth: image is not signed`).
-  Don't fight it — this method avoids the downgrade entirely.
+  Don't fight it — the in-place injection avoids the downgrade entirely.
 - **`id`/`whoami` missing** in the gateway busybox — a successful `mount` proves you're root.
-- **EAP-SUCCESS but no internet** = DHCP/MAC: try the base MAC for the WAN clone.
-- **EAP-FAILURE→retry→SUCCESS at service start** is normal when taking over an already-authed port.
 - Back up your extracted certs off-box — they're unique to that gateway and unrecoverable.
 - Device-specific values (access code, MAC, serial) are secrets; keep them out of anything you share.
 
 ## Credits & references
 - Nomotion "SharknAT&To" (2017) — the underlying Arris/Pace vulnerabilities
-- MonkWho/pfatt, MakiseKurisu/NVG589 — original bypass + rooting groundwork
+- MakiseKurisu/NVG589 — NVG589 rooting groundwork + downgrade firmware
 - iwleonards/extract-mfg — mfg.dat/cert extraction automation
 - rssor/extract_bgw_certs — open-source AES key-material decoder (BGW210 key works for NVG589)
-- evie-lau/Unifi-gateway-wpa-supplicant — modern UniFi OS wpa_supplicant setup
 - devicelocksmith.com — original EAP-TLS/mfg.dat decoder writeup
