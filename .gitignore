@@ -1,5 +1,3 @@
-# NEVER commit device credentials or copyrighted firmware
-*.bin
 *.dat
 mfg.dat
 *.pem
