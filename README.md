@@ -4,7 +4,7 @@ A method to root an AT&T **Motorola/Arris NVG589** residential gateway and extra
 **802.1X EAP-TLS credentials** — the device certificate, private key, and CA chain stored in the
 `mfg` partition, which the gateway uses to authenticate to AT&T's network.
 
-**Rooting approach:** this roots the gateway **in place** via a command injection in `update.ha`. tested on firmware **9.2.2h0d79**.
+**Rooting approach:** this roots the gateway via a command injection in `update.ha`. tested on firmware **9.2.2h0d79**.
 
 ---
 
