@@ -77,7 +77,7 @@ builds: **downgrade to `9.1.0h4d38`**, which re-enables the NVG589's built-in te
    the `.bin` → Update (may take two tries to stick).
    - **"Firmware image is invalid"** = the web updater is enforcing AT&T's signature check on your
      (newer) firmware and won't take the old image. If that happens *and* the `update.ha` injection
-     is also patched, you're out of software options (see UART below).
+     is also patched, you're out of software options.
 3. **Root via built-in telnet** (MakiseKurisu method), once on 9.1.0:
    ```sh
    telnet <GW>                      # port 23; login: admin / <access code>
