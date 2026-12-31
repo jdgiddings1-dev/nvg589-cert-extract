@@ -11,10 +11,6 @@ firmware that downgrade is blocked (the web updater rejects unsigned/old images 
 downgrade entirely** — it roots the gateway in place on **9.2.2h0d79** via a command injection
 in `update.ha`, which is the same vector normally used only to *flash* an image.
 
-> Legal/ethical note: do this only on a gateway on your own AT&T line. You are authenticating
-> your own service with your own device's credentials. This documents publicly known
-> vulnerabilities (Nomotion "SharknAT&To", 2017) for interoperability on equipment you control.
-
 ---
 
 ## What's in this repo
