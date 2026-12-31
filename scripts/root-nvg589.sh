@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# root-nvg589.sh — root an AT&T NVG589 in place (no firmware downgrade) via an
+# root-nvg589.sh — root an AT&T NVG589 in place via an
 # update.ha command injection, by spawning telnetd on port 9999 (root shell, no login).
 #
 # Verified on firmware 9.2.2h0d79. Non-destructive: nothing is flashed.

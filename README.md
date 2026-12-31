@@ -1,22 +1,20 @@
-# AT&T NVG589 — in-place root & EAP-TLS certificate extraction (no firmware downgrade)
+# AT&T NVG589 — in-place root & EAP-TLS certificate extraction
 
 A method to root an AT&T **Motorola/Arris NVG589** residential gateway and extract + decrypt its
 **802.1X EAP-TLS credentials** — the device certificate, private key, and CA chain stored in the
 `mfg` partition, which the gateway uses to authenticate to AT&T's network. What you do with the
 extracted credentials afterward is out of scope for this repo.
 
-**What makes this writeup different:** every existing NVG589 guide tells you to *downgrade the
-firmware to 9.1.0h4d38* to re-enable the built-in telnet, then root from there. On modern
-firmware that downgrade is blocked (the web updater rejects unsigned/old images with
-"Firmware image is invalid"), which is where most people get stuck. This method **skips the
-downgrade entirely** — it roots the gateway in place on **9.2.2h0d79** via a command injection
-in `update.ha`, which is the same vector normally used only to *flash* an image.
+**Rooting approach:** this roots the gateway **in place** via a command injection in `update.ha`
+(the same CGI normally used to *flash* an image) — tested on firmware **9.2.2h0d79**. If that
+vector is patched on your build, a **downgrade route** (to `9.1.0h4d38`, which re-enables the
+NVG589's built-in telnet) is documented as a fallback below.
 
 ---
 
 ## What's in this repo
 - **`README.md`** — the full method (this document).
-- **`scripts/root-nvg589.sh`** — no-downgrade root via the `update.ha` injection.
+- **`scripts/root-nvg589.sh`** — in-place root via the `update.ha` injection.
 - **`scripts/inspect-mfg.py`** — read-only `mfg.dat` structure viewer.
 
 **Not included, on purpose:**
@@ -36,7 +34,7 @@ Placeholders used below: `<GW>` = gateway IP, `<AC>` = access code.
 
 ---
 
-## 1. Root the gateway in place (no downgrade) via `update.ha` injection
+## 1. Root the gateway in place via `update.ha` injection
 
 The gateway's web config CGIs take a per-request `nonce`. The firmware-update handler
 (`update.ha`) is vulnerable to shell command injection through its `uploadfile` field. Instead
@@ -167,7 +165,7 @@ supports the NVG589.)
 
 ## Gotchas
 - **"Firmware image is invalid" on downgrade** = signature check (`fwinsth: image is not signed`).
-  Don't fight it — the in-place injection avoids the downgrade entirely.
+  Phase 1's in-place injection roots without flashing anything.
 - **`id`/`whoami` missing** in the gateway busybox — a successful `mount` proves you're root.
 - Back up your extracted certs off-box — they're unique to that gateway and unrecoverable.
 - Device-specific values (access code, MAC, serial) are secrets; keep them out of anything you share.
