@@ -6,9 +6,7 @@ A method to root an AT&T **Motorola/Arris NVG589** residential gateway and extra
 extracted credentials afterward is out of scope for this repo.
 
 **Rooting approach:** this roots the gateway **in place** via a command injection in `update.ha`
-(the same CGI normally used to *flash* an image) — tested on firmware **9.2.2h0d79**. If that
-vector is patched on your build, a **downgrade route** (to `9.1.0h4d38`, which re-enables the
-NVG589's built-in telnet) is documented as a fallback below.
+(the same CGI normally used to *flash* an image) — tested on firmware **9.2.2h0d79**.
 
 ---
 
@@ -20,8 +18,7 @@ NVG589's built-in telnet) is documented as a fallback below.
 ---
 
 ## 0. Prerequisites
-- An AT&T NVG589 you control, reachable at its LAN IP (default `192.168.1.254`), on firmware in
-  the 9.2.2 line (verified on `9.2.2h0d79`). You need its **device access code** (on the label).
+- An AT&T NVG589 on software version `9.2.2h0d79` (available under `/firmware`), reachable at its LAN IP (default `192.168.1.254`), plus its **device access code** (on the label).
 - A Linux box for the extraction/decoding work (OpenSSL + Python 3).
 
 Placeholders used below: `<GW>` = gateway IP, `<AC>` = access code.
@@ -32,8 +29,7 @@ Placeholders used below: `<GW>` = gateway IP, `<AC>` = access code.
 
 The gateway's web config CGIs take a per-request `nonce`. The firmware-update handler
 (`update.ha`) is vulnerable to shell command injection through its `uploadfile` field. Instead
-of injecting a flash command, inject `telnetd` to get a root shell — non-destructive, nothing
-is flashed.
+of injecting a flash command, inject `telnetd` to get a root shell.
 
 ```bash
 GW=192.168.1.254; AC='<AC>'; CJ=$(mktemp)
@@ -61,34 +57,7 @@ sleep 3; (exec 3<>/dev/tcp/$GW/9999) 2>/dev/null && echo OPEN || echo closed
 ```
 
 `OPEN` → connect with `nc $GW 9999` (bare `/bin/sh`, type blind). The shell dies on reboot and
-installs nothing persistent. If `closed`, the injection is patched on your build — use the **downgrade fallback** just below.
-
-### Fallback: firmware-downgrade route (patched / older firmware)
-
-If the `update.ha` injection doesn't open port 9999, the classic route still works on many
-builds: **downgrade to `9.1.0h4d38`**, which re-enables the NVG589's built-in telnet service
-(AT&T disabled it in later firmware), then root through that.
-
-1. **Get the firmware** — *not hosted here (copyright)*. `nbxvu9.1.0h4d38.bin` from
-   [MakiseKurisu/NVG589](https://github.com/MakiseKurisu/NVG589) (`raw/master/nbxvu9.1.0h4d38.bin`);
-   other `spnvg589-*` images in
-   [iwleonards/extract-mfg](https://github.com/iwleonards/extract-mfg/tree/master/Firmware/NVG589).
-2. **Flash it** from the web UI: `http://<GW>/cgi-bin/update.ha` → enter the access code → select
-   the `.bin` → Update (may take two tries to stick).
-   - **"Firmware image is invalid"** = the web updater is enforcing AT&T's signature check on your
-     (newer) firmware and won't take the old image. If that happens *and* the `update.ha` injection
-     is also patched, you're out of software options.
-3. **Root via built-in telnet** (MakiseKurisu method), once on 9.1.0:
-   ```sh
-   telnet <GW>                      # port 23; login: admin / <access code>
-   ping `telnetd -l sh -p 9999`     # backtick command injection -> root telnetd
-   telnet <GW> 9999                 # root shell: #
-   ```
-
-From a root shell (either route) continue to extraction below — it's identical.
-
-> Reports on the 589 downgrade route are mixed; several people never got built-in telnet to open.
-> The in-place `update.ha` injection above is the more reliable path where your firmware still has it.
+installs nothing persistent. If `closed`, the injection is patched on your build
 
 ---
 
@@ -149,13 +118,6 @@ cp eapol/ca.pem ca.pem
 ```
 
 ---
-
-## Gotchas
-- **"Firmware image is invalid" on downgrade** = signature check (`fwinsth: image is not signed`).
-  Phase 1's in-place injection roots without flashing anything.
-- **`id`/`whoami` missing** in the gateway busybox — a successful `mount` proves you're root.
-- Back up your extracted certs off-box — they're unique to that gateway and unrecoverable.
-- Device-specific values (access code, MAC, serial) are secrets; keep them out of anything you share.
 
 ## Credits & references
 - Nomotion "SharknAT&To" (2017) — the underlying Arris/Pace vulnerabilities
