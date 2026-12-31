@@ -148,9 +148,6 @@ openssl rsa  -inform DER -in eapol/privatekey.der -out private.pem
 cp eapol/ca.pem ca.pem
 ```
 
-(Alternative: devicelocksmith's closed-source `mfg_dat_decode` has a native Linux build and also
-supports the NVG589.)
-
 ---
 
 ## Gotchas
@@ -165,4 +162,3 @@ supports the NVG589.)
 - MakiseKurisu/NVG589 — NVG589 rooting groundwork + downgrade firmware
 - iwleonards/extract-mfg — mfg.dat/cert extraction automation
 - rssor/extract_bgw_certs — open-source AES key-material decoder (BGW210 key works for NVG589)
-- devicelocksmith.com — original EAP-TLS/mfg.dat decoder writeup
