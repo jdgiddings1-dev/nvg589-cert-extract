@@ -2,11 +2,9 @@
 
 A method to root an AT&T **Motorola/Arris NVG589** residential gateway and extract + decrypt its
 **802.1X EAP-TLS credentials** — the device certificate, private key, and CA chain stored in the
-`mfg` partition, which the gateway uses to authenticate to AT&T's network. What you do with the
-extracted credentials afterward is out of scope for this repo.
+`mfg` partition, which the gateway uses to authenticate to AT&T's network.
 
-**Rooting approach:** this roots the gateway **in place** via a command injection in `update.ha`
-(the same CGI normally used to *flash* an image) — tested on firmware **9.2.2h0d79**.
+**Rooting approach:** this roots the gateway **in place** via a command injection in `update.ha`. tested on firmware **9.2.2h0d79**.
 
 ---
 
@@ -117,7 +115,7 @@ openssl rsa  -inform DER -in eapol/privatekey.der -out private.pem
 cp eapol/ca.pem ca.pem
 ```
 
-You can now use these certificates in `wpa_supplicant` to bypass your AT&T modem!
+You can now use these certificates in `wpa_supplicant` to bypass your AT&T router!
 ---
 
 ## Credits & references
