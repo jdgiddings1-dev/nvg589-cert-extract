@@ -17,12 +17,6 @@ NVG589's built-in telnet) is documented as a fallback below.
 - **`scripts/root-nvg589.sh`** — in-place root via the `update.ha` injection.
 - **`scripts/inspect-mfg.py`** — read-only `mfg.dat` structure viewer.
 
-**Not included, on purpose:**
-- **Firmware images** — the `.bin` files are copyrighted (AT&T/Motorola/Commscope) and this
-  method does not need them. They're hosted elsewhere, e.g. [MakiseKurisu/NVG589](https://github.com/MakiseKurisu/NVG589).
-- **Device credentials** — no `mfg.dat`, certificates, private key, access code, or MAC. Those
-  are unique to an individual line; keep yours private. A strict `.gitignore` blocks them here.
-
 ---
 
 ## 0. Prerequisites
