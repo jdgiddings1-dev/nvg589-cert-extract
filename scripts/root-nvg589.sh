@@ -2,8 +2,7 @@
 # root-nvg589.sh — root an AT&T NVG589 in place via an
 # update.ha command injection, by spawning telnetd on port 9999 (root shell, no login).
 #
-# Verified on firmware 9.2.2h0d79. Non-destructive: nothing is flashed.
-# USE ONLY on a gateway on your own AT&T line.
+# Verified on firmware 9.2.2h0d79.
 #
 # Usage: ./root-nvg589.sh [gateway_ip]   (default 192.168.1.254)
 set -euo pipefail
