@@ -1,4 +1,4 @@
-# AT&T Fiber Gateway Bypass — NVG589 (no firmware downgrade) → UniFi UDM Pro
+# AT&T Fiber Gateway Bypass — NVG589 (no-downgrade method, with fallback) → UniFi UDM Pro
 
 A start-to-finish method for replacing an AT&T **Motorola/Arris NVG589** residential gateway
 with your own router (here a **UniFi UDM Pro**), by extracting the gateway's 802.1X EAP-TLS
