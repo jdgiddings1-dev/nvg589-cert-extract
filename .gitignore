@@ -1,0 +1,19 @@
+# NEVER commit device credentials or copyrighted firmware
+*.bin
+*.dat
+mfg.dat
+*.pem
+*.der
+*.tar
+*.tgz
+*.tar.gz
+*.key
+certs/
+eapol/
+udm/certs/
+packages/
+*.deb
+# local scratch
+venv/
+__pycache__/
+*.pyc
